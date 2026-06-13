@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daypart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F5F2; --card:#FFFFFF; --ink:#1B1E22; --muted:#737a80; --faint:#9aa0a5;
+    --line:#E5E7E2; --line-strong:#d6d9d2;
+    --day:#2E7D5B; --day-soft:#e6f1ec; --week:#27424c; --carry:#bf7515; --carry-soft:#fbefdc;
+    --carry-line:#eccf97; --track:#E8EAE5; --danger:#b23b3b;
+    --shadow:0 1px 2px rgba(27,30,34,.04), 0 6px 20px rgba(27,30,34,.05); --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 64px}
+  .wrap{max-width:620px;margin:0 auto}
+  .hidden{display:none !important}
+
+  /* ---------- Header ---------- */
+  header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+  .eyebrow{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .eyebrow .dot{width:9px;height:9px;border-radius:50%;background:conic-gradient(var(--day) 0 62%, var(--track) 62% 100%)}
+  .greeting{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:25px;line-height:1.15;letter-spacing:-.01em;margin:0}
+  .greeting .date{color:var(--muted);font-weight:600}
+  .iconbtn{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);width:38px;height:38px;border-radius:11px;cursor:pointer;display:grid;place-items:center;transition:background .15s ease,border-color .15s ease;flex:none}
+  .iconbtn:hover{background:#fafbf9;border-color:var(--faint)}
+  .iconbtn svg{width:18px;height:18px}
+
+  /* ---------- List switcher ---------- */
+  .switcher{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;scrollbar-width:thin}
+  .pill{flex:none;border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:8px;transition:all .12s ease;white-space:nowrap}
+  .pill:hover{border-color:var(--faint)}
+  .pill.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .pill .role{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:999px;background:rgba(0,0,0,.06);color:inherit}
+  .pill.active .role{background:rgba(255,255,255,.18)}
+
+  /* ---------- Account folder tabs (file-cabinet style) ---------- */
+  .account-tabs{display:flex;align-items:flex-end;gap:7px;margin:0 0 16px;min-height:42px;padding-left:2px}
+  .ftab{position:relative;border:none;cursor:pointer;font:inherit;padding:0 17px;height:33px;
+    display:flex;align-items:center;justify-content:center;gap:9px;color:var(--muted);
+    background:var(--track);border-top:3px solid var(--acc,var(--line-strong));
+    clip-path:polygon(11px 0, calc(100% - 11px) 0, 100% 100%, 0 100%);
+    transition:height .14s ease, background .14s ease, color .14s ease;}
+  .ftab .ini{font-family:'Space Mono',monospace;font-weight:700;font-size:13px;letter-spacing:.06em}
+  .ftab .fullname{font-weight:600;font-size:13px;white-space:nowrap}
+  .ftab:not(.active):hover{height:37px;color:var(--ink)}
+  .ftab.active{height:42px;background:var(--card);color:var(--ink);filter:drop-shadow(0 -2px 4px rgba(20,22,26,.10))}
+  .ftab-add{border-top-color:transparent;background:transparent;color:var(--faint);box-shadow:none;padding:0 13px}
+  .ftab-add .ini{font-size:17px;font-weight:400}
+  .ftab-add:hover{background:var(--track);color:var(--ink);height:33px}
+  .acct-menu{position:fixed;z-index:90;background:var(--card);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 10px 30px rgba(20,22,26,.18);padding:12px 14px;min-width:190px}
+  .acct-menu .am-name{font-weight:600;font-size:13.5px}
+  .acct-menu .am-email{font-size:12px;color:var(--faint);margin:1px 0 10px;word-break:break-all}
+  .acct-menu .am-signout{width:100%;border:1px solid var(--line-strong);background:var(--card);color:var(--danger);border-radius:9px;padding:8px;font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+  .acct-menu .am-signout:hover{background:#fbf2f2}
+  .ftab .swdot{display:none}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(12px);background:var(--ink);color:var(--on-ink,#fff);
+    padding:10px 16px;border-radius:11px;font-size:13.5px;box-shadow:0 8px 28px rgba(20,22,26,.22);opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;z-index:80;max-width:min(420px,90vw);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---------- Gauges ---------- */
+  .cluster{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;margin-bottom:14px}
+  .gauge{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 14px;margin-bottom:18px}
+  .gauge:last-of-type{margin-bottom:6px}
+  .gauge .glabel{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .gauge .gpct{font-family:'Space Mono',monospace;font-weight:700;font-size:30px;line-height:1;letter-spacing:-.02em;justify-self:end;font-variant-numeric:tabular-nums}
+  .gauge .gpct .sym{font-size:16px;color:var(--faint);margin-left:1px}
+  .track{grid-column:1 / -1;height:13px;background:var(--track);border-radius:999px;overflow:hidden;margin-top:7px}
+  .fill{height:100%;width:0;border-radius:999px;transition:width .7s cubic-bezier(.22,.61,.36,1)}
+  .fill.day{background:linear-gradient(90deg,#349468,var(--day))}
+  .fill.week{background:linear-gradient(90deg,#33555f,var(--week))}
+  .gmeta{grid-column:1 / -1;font-family:'Space Mono',monospace;font-size:11.5px;color:var(--faint);margin-top:6px;font-variant-numeric:tabular-nums}
+  .strip{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+  .day-cell{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px}
+  .bar{width:100%;max-width:34px;height:42px;background:var(--track);border-radius:7px;display:flex;align-items:flex-end;overflow:hidden}
+  .bar > span{display:block;width:100%;background:var(--day);border-radius:0 0 7px 7px;height:0;transition:height .6s cubic-bezier(.22,.61,.36,1)}
+  .day-cell .dl{font-family:'Space Mono',monospace;font-size:11px;color:var(--faint);font-weight:700}
+  .day-cell.is-active .bar{box-shadow:0 0 0 2px var(--ink) inset}
+  .day-cell.is-active .dl{color:var(--ink)}
+  .day-cell.empty .bar{background:repeating-linear-gradient(45deg,#eef0ec,#eef0ec 4px,#f5f6f3 4px,#f5f6f3 8px)}
+
+  /* ---------- Add input ---------- */
+  .add{display:flex;gap:10px;margin:18px 0 8px}
+  .add input{flex:1;border:1px solid var(--line-strong);background:var(--card);border-radius:12px;padding:13px 15px;font:inherit;color:var(--ink);outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+  .add input::placeholder{color:var(--faint)}
+  .add input:focus{border-color:var(--day);box-shadow:0 0 0 3px var(--day-soft)}
+  .add button{border:none;background:var(--ink);color:#fff;border-radius:12px;padding:0 20px;font-weight:600;cursor:pointer;font-family:'Bricolage Grotesque',sans-serif;letter-spacing:.02em;transition:opacity .15s ease}
+  .add button:hover{opacity:.88}
+
+  .banner{display:flex;align-items:center;gap:10px;background:var(--carry-soft);border:1px solid var(--carry-line);color:#7a4a08;border-radius:11px;padding:10px 12px;margin:6px 0 4px;font-size:13.5px}
+  .banner svg{width:16px;height:16px;flex:none}
+  .banner .x{margin-left:auto;background:none;border:none;cursor:pointer;color:#a4742e;width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:16px}
+  .banner .x:hover{background:#f4e3c4}
+  .viewonly{background:#eef0f3;border-color:#d9dde2;color:#5a6068}
+  .viewonly .x{color:#7a828c}
+
+  /* ---------- Lists ---------- */
+  .section-label{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:20px 4px 9px;display:flex;align-items:center;gap:9px}
+  .section-label.priority{color:var(--carry)}
+  .section-label .tag{font-family:'Inter';letter-spacing:0;text-transform:none;font-weight:500;font-size:11px;color:#a4742e;background:var(--carry-soft);border:1px solid var(--carry-line);padding:1px 8px;border-radius:999px}
+  .section-label .count{margin-left:auto;font-family:'Space Mono',monospace;color:var(--faint);letter-spacing:0;font-weight:400}
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .task{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);transition:opacity .25s ease,transform .12s ease}
+  .task.carried{background:var(--carry-soft);border-color:var(--carry-line);border-left:3px solid var(--carry)}
+  .check{width:22px;height:22px;border-radius:7px;border:2px solid var(--line-strong);background:#fff;cursor:pointer;flex:none;display:grid;place-items:center;transition:background .15s ease,border-color .15s ease;padding:0}
+  .check:hover{border-color:var(--day)}
+  .check svg{width:13px;height:13px;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;color:#fff}
+  .task.done .check{background:var(--day);border-color:var(--day)}
+  .task.done .check svg{opacity:1;transform:scale(1)}
+  .check[disabled]{cursor:default;opacity:.7}
+  .ttext{flex:1;word-break:break-word}
+  .ttext.editable{cursor:text}
+  .task.done .ttext{color:var(--faint);text-decoration:line-through}
+  .who{font-family:'Space Mono',monospace;font-size:10px;color:var(--faint);flex:none}
+  .badge{font-family:'Space Mono',monospace;font-size:10.5px;font-weight:700;color:#a4742e;background:#fff;border:1px solid var(--carry-line);padding:2px 7px;border-radius:999px;flex:none;white-space:nowrap}
+  .row-actions{display:flex;gap:4px;flex:none;opacity:0;transition:opacity .15s ease}
+  .task:hover .row-actions,.task:focus-within .row-actions{opacity:1}
+  .row-actions button{border:none;background:none;color:var(--faint);cursor:pointer;width:28px;height:28px;border-radius:7px;display:grid;place-items:center}
+  .row-actions button:hover{background:var(--paper);color:var(--ink)}
+  .row-actions button.del:hover{color:var(--danger)}
+  .row-actions svg{width:15px;height:15px}
+  .edit-input{flex:1;font:inherit;color:var(--ink);border:none;border-bottom:2px solid var(--day);outline:none;background:transparent;padding:1px 0}
+  .empty{text-align:center;color:var(--faint);padding:34px 18px;border:1px dashed var(--line-strong);border-radius:12px;background:#fcfdfb}
+  .empty strong{display:block;color:var(--muted);font-weight:600;margin-bottom:3px}
+
+  /* ---------- Drawer / Auth / Setup ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(27,30,34,.32);opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:40}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100%;width:min(390px,92vw);background:var(--paper);z-index:50;transform:translateX(100%);transition:transform .25s cubic-bezier(.22,.61,.36,1);box-shadow:-8px 0 30px rgba(27,30,34,.12);padding:24px 22px;overflow-y:auto}
+  .drawer.open{transform:translateX(0)}
+  .drawer h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:18px;margin:0 0 4px}
+  .drawer .sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .field{margin-bottom:22px}
+  .field > label{display:block;font-weight:600;font-size:13px;margin-bottom:8px}
+  .field input[type=text],.field input[type=email],.field input[type=password],.field select{width:100%;border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font:inherit;outline:none;background:var(--card)}
+  .field input:focus,.field select:focus{border-color:var(--day);box-shadow:0 0 0 3px var(--day-soft)}
+  .days{display:flex;gap:6px}
+  .days label{flex:1}
+  .days input{position:absolute;opacity:0;pointer-events:none}
+  .days span{display:grid;place-items:center;height:40px;border:1px solid var(--line-strong);border-radius:10px;font-family:'Space Mono',monospace;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted);background:var(--card);transition:all .12s ease}
+  .days input:checked + span{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .days input:disabled + span{cursor:not-allowed;opacity:.55}
+  .hint{font-size:12px;color:var(--faint);margin-top:7px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  .sbtn{border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px;font:inherit;font-weight:600;cursor:pointer;font-size:13px}
+  .sbtn:hover{background:#fafbf9}
+  .sbtn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .sbtn.danger{color:var(--danger);border-color:#e7c9c9}
+  .sbtn.danger:hover{background:#fbf2f2}
+  .divider{height:1px;background:var(--line);margin:6px 0 22px}
+  .share-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .share-row .em{flex:1;font-size:13.5px;word-break:break-all}
+  .share-row .pm{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)}
+  .share-row button{border:none;background:none;color:var(--faint);cursor:pointer;font-size:13px}
+  .share-row button:hover{color:var(--danger)}
+  .share-add{display:flex;gap:8px;margin-top:12px}
+  .share-add input{flex:1}
+  .share-add select{flex:none;width:auto}
+
+  :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  footer{max-width:620px;margin:30px auto 0;text-align:center;color:var(--faint);font-size:12px}
+
+  /* centered cards for auth / setup */
+  .center{min-height:80vh;display:flex;align-items:center;justify-content:center}
+  .authcard{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:30px 28px}
+  .authcard .eyebrow{justify-content:center;margin-bottom:14px}
+  .authcard h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:22px;margin:0 0 4px;text-align:center}
+  .authcard p.sub{color:var(--muted);font-size:13.5px;text-align:center;margin:0 0 22px}
+  .authcard .field{margin-bottom:14px}
+  .authcard .sbtn{width:100%;justify-content:center;text-align:center;padding:12px}
+  .authtoggle{text-align:center;margin-top:16px;font-size:13px;color:var(--muted)}
+  .authtoggle button{background:none;border:none;color:var(--day);font-weight:600;cursor:pointer;font-size:13px}
+  .msg{font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+  .msg.err{background:#fbf2f2;border:1px solid #e7c9c9;color:#8c2f2f}
+  .msg.ok{background:var(--day-soft);border:1px solid #bfe0d0;color:#1f5e44}
+  code{font-family:'Space Mono',monospace;font-size:12px;background:#eef0ec;padding:1px 5px;border-radius:5px}
+
+  @media (prefers-reduced-motion: reduce){*{transition:none !important;animation:none !important}}
+  @media (max-width:480px){body{padding:20px 12px 48px}.greeting{font-size:21px}.gauge .gpct{font-size:26px}}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP (shown if keys are missing) ===== -->
+<div id="setupView" class="center hidden">
+  <div class="authcard">
+    <div class="eyebrow"><span class="dot"></span> Daypart</div>
+    <h1>One-time setup</h1>
+    <p class="sub">Connect this app to your Supabase project.</p>
+    <p style="font-size:13.5px;color:var(--muted);line-height:1.6">
+      Open this file in a text editor and paste your project values into the <code>CONFIG</code>
+      block near the top of the script, then reload:
+    </p>
+    <p style="font-size:13.5px;color:var(--muted);line-height:1.7;margin-top:10px">
+      • <code>SUPABASE_URL</code> — your Project URL<br>
+      • <code>SUPABASE_KEY</code> — your <b>publishable</b> key (or legacy anon key)
+    </p>
+    <p class="hint">Both are in your Supabase dashboard under Settings → API.</p>
+  </div>
+</div>
+
+<!-- ===== AUTH ===== -->
+<div id="authView" class="center hidden">
+  <div class="authcard">
+    <div class="eyebrow"><span class="dot"></span> Daypart</div>
+    <h1 id="authTitle">Welcome back</h1>
+    <p class="sub" id="authSub">Sign in to your tasks.</p>
+    <div id="authMsg"></div>
+    <div class="field" id="nameField" style="display:none">
+      <input id="authName" type="text" placeholder="Your name (optional)" autocomplete="name">
+    </div>
+    <div class="field"><input id="authEmail" type="email" placeholder="Email" autocomplete="email"></div>
+    <div class="field"><input id="authPass" type="password" placeholder="Password" autocomplete="current-password"></div>
+    <button class="sbtn primary" id="authSubmit">Sign in</button>
+    <button class="sbtn" id="authCancel" type="button" style="display:none;width:100%;justify-content:center;text-align:center;padding:12px;margin-top:8px">Cancel</button>
+    <div class="authtoggle" id="authToggle">New here? <button type="button">Create an account</button></div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="appView" class="wrap hidden">
+  <div class="account-tabs" id="accountTabs"></div>
+  <header>
+    <div>
+      <div class="eyebrow"><span class="dot"></span> Daypart</div>
+      <h1 class="greeting" id="greeting">Good morning</h1>
+    </div>
+    <button class="iconbtn" id="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="switcher" id="switcher"></div>
+
+  <section class="cluster" aria-label="Progress">
+    <div class="gauge">
+      <span class="glabel">Today</span><span class="gpct" id="dayPct">0<span class="sym">%</span></span>
+      <div class="track"><div class="fill day" id="dayFill"></div></div>
+      <span class="gmeta" id="dayMeta">—</span>
+    </div>
+    <div class="gauge">
+      <span class="glabel">This week</span><span class="gpct" id="weekPct">0<span class="sym">%</span></span>
+      <div class="track"><div class="fill week" id="weekFill"></div></div>
+      <span class="gmeta" id="weekMeta">—</span>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <div class="add" id="addWrap">
+    <input id="addInput" type="text" placeholder="Add a task for today…" aria-label="New task" autocomplete="off">
+    <button id="addBtn">Add</button>
+  </div>
+
+  <div id="banner"></div>
+  <div id="lists"></div>
+</div>
+
+<footer id="footer"></footer>
+<div class="toast" id="toast"></div>
+
+<!-- ===== Settings drawer ===== -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Settings" aria-hidden="true">
+  <h2>Settings</h2>
+  <p class="sub" id="drawerWho"></p>
+
+  <div class="field">
+    <label for="nameInput">Your name</label>
+    <input id="nameInput" type="text" placeholder="e.g. Sam" autocomplete="off">
+    <p class="hint">Shown in your greeting.</p>
+  </div>
+
+  <div id="ownerSettings">
+    <div class="field">
+      <label for="listName">List name</label>
+      <input id="listName" type="text" placeholder="My tasks">
+    </div>
+    <div class="field">
+      <label>Work days</label>
+      <div class="days" id="daysPicker"></div>
+      <p class="hint">Unfinished tasks roll to the next work day and skip the rest.</p>
+    </div>
+    <div class="divider"></div>
+    <div class="field">
+      <label>Sharing</label>
+      <p class="hint" style="margin:0 0 10px">People you invite by email can view or add to this list once they sign in with that address.</p>
+      <div id="shareList"></div>
+      <div class="share-add">
+        <input id="shareEmail" type="email" placeholder="name@email.com">
+        <select id="sharePerm"><option value="editor">Can add</option><option value="viewer">View only</option></select>
+        <button class="sbtn primary" id="shareAdd">Share</button>
+      </div>
+      <div id="shareMsg"></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="field">
+    <label>This list</label>
+    <div class="btnrow">
+      <button class="sbtn" id="exportBtn">Export tasks</button>
+      <button class="sbtn danger" id="clearDone">Clear completed</button>
+    </div>
+  </div>
+  <div class="field">
+    <label>Account</label>
+    <div class="btnrow"><button class="sbtn" id="signOut">Sign out</button></div>
+  </div>
+</aside>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   CONFIG — paste your two Supabase values here, then reload.
+   Find them in Supabase: Settings → API.
+   ========================================================= */
+const SUPABASE_URL = "https://jcdmfjykwtzarfopshje.supabase.co";   // e.g. https://abcdxyz.supabase.co
+const SUPABASE_KEY = "sb_publishable_gBCkDc5QdmkPy1kfuNjGhg_-BbGVoPz";   // your publishable key (sb_publishable_...) or legacy anon key
+/* ========================================================= */
+
+const $ = id => document.getElementById(id);
+const show = (id,on)=> $(id).classList[on?'remove':'add']('hidden');
+
+/* ---------------- Date / logic (unit-tested) ---------------- */
+const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAY_INITIAL=['S','M','T','W','T','F','S'];
+const pad=n=>String(n).padStart(2,'0');
+const dateKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12,0,0);};
+const getDOW=k=>parseKey(k).getDay();
+const addDaysKey=(k,n)=>{const dt=parseKey(k);dt.setDate(dt.getDate()+n);return dateKey(dt);};
+const isWorkDay=(k,wd)=>wd.includes(getDOW(k));
+function nextWorkDay(k,wd){let c=addDaysKey(k,1),g=0;while(!isWorkDay(c,wd)&&g<14){c=addDaysKey(c,1);g++;}return c;}
+const activeWorkDayKey=(t,wd)=>isWorkDay(t,wd)?t:nextWorkDay(t,wd);
+const getMondayKey=k=>{const d=getDOW(k);return addDaysKey(k,d===0?-6:1-d);};
+const weekRange=a=>{const s=getMondayKey(a);return{startKey:s,endKey:addDaysKey(s,6)};};
+const dayProgress=(ts,a)=>{const x=ts.filter(t=>t.due===a);const d=x.filter(t=>t.done).length;return{done:d,total:x.length,pct:x.length?Math.round(d/x.length*100):0};};
+const rangeProgress=(ts,s,e)=>{const x=ts.filter(t=>t.due>=s&&t.due<=e);const d=x.filter(t=>t.done).length;return{done:d,total:x.length,pct:x.length?Math.round(d/x.length*100):0};};
+const todayKey=()=>dateKey(new Date());
+const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------------- App state ---------------- */
+let db=null, me=null;            // me = {id,email,display_name}
+let lists=[];                    // [{id,owner_id,name,work_days,role}]
+let currentId=null, tasks=[], myRole='viewer', channel=null;
+let bannerShownFor=null;         // active-day key we last showed the carry banner for
+const LS_LAST='daypart.lastList';
+
+const current=()=>lists.find(l=>l.id===currentId)||null;
+const canEdit=()=>myRole==='owner'||myRole==='editor';
+const canManage=()=>myRole==='owner';
+const workDays=()=>{const l=current();return (l&&Array.isArray(l.work_days)&&l.work_days.length)?l.work_days:[1,2,3,4,5];};
+const active=()=>activeWorkDayKey(todayKey(),workDays());
+
+/* ---------------- Account folder tabs ---------------- */
+const ACCENT_HUES=['#2E7D5B','#4F46E5','#C2410C','#9333EA','#0E7490','#BE123C','#0F766E','#B45309'];
+const LS_ACCOUNTS='daypart.accounts';
+let accounts=loadAccounts();      // { byId:{ id:{id,email,name,access_token,refresh_token} }, activeId }
+let addingAccount=false, appShown=false, loadingUid=null;
+function loadAccounts(){ try{ const a=JSON.parse(localStorage.getItem(LS_ACCOUNTS)); return (a&&a.byId)?a:{byId:{},activeId:null}; }catch(e){ return {byId:{},activeId:null}; } }
+function saveAccounts(){ try{ localStorage.setItem(LS_ACCOUNTS,JSON.stringify(accounts)); }catch(e){} }
+function initials(name){
+  const p=String(name||'').trim().split(/\s+/).filter(Boolean);
+  if(!p.length) return '?';
+  if(p.length===1) return p[0].slice(0,2).toUpperCase();
+  return (p[0][0]+p[p.length-1][0]).toUpperCase();
+}
+function accountColor(key){let h=0;for(const ch of String(key||'')) h=(h*31+ch.charCodeAt(0))>>>0;return ACCENT_HUES[h%ACCENT_HUES.length];}
+function accountName(){
+  if(!me) return '';
+  if((me.display_name||'').trim()) return me.display_name.trim();
+  const a=accounts.byId[me.id]; if(a&&a.name) return a.name;
+  return me.email||'';
+}
+function captureAccount(session){
+  if(!session||!session.user) return;
+  const u=session.user, prev=accounts.byId[u.id]||{};
+  accounts.byId[u.id]={
+    id:u.id, email:(u.email||'').toLowerCase(),
+    name: prev.name || (u.user_metadata&&u.user_metadata.display_name) || '',
+    access_token:session.access_token, refresh_token:session.refresh_token
+  };
+  accounts.activeId=u.id; saveAccounts();
+}
+function renderAccountTabs(){
+  const host=$('accountTabs'); if(!host) return;
+  let ids=Object.keys(accounts.byId);
+  let tabs=ids.map(id=>({...accounts.byId[id]}));
+  if(me && !accounts.byId[me.id]) tabs.unshift({id:me.id,email:me.email,name:accountName()});
+  if(!tabs.length && me) tabs=[{id:me.id,email:me.email,name:accountName()}];
+  host.innerHTML='';
+  tabs.forEach(t=>{
+    const isActive = me && t.id===me.id;
+    const label = (isActive?accountName():(t.name||t.email));
+    const b=document.createElement('button');
+    b.className='ftab'+(isActive?' active':'');
+    b.style.setProperty('--acc',accountColor(t.email||t.id));
+    b.title=label+(isActive?' — click for sign-out':'');
+    b.setAttribute('aria-label',label);
+    b.innerHTML=`<span class="ini">${escapeHtml(initials(t.name||t.email))}</span>`+(isActive?`<span class="fullname">${escapeHtml(label)}</span>`:'');
+    b.onclick=(e)=>{ if(isActive){ e.stopPropagation(); openAcctMenu(b); } else switchAccount(t.id); };
+    host.appendChild(b);
+  });
+  const plus=document.createElement('button');
+  plus.className='ftab ftab-add'; plus.title='Add another account'; plus.setAttribute('aria-label','Add another account');
+  plus.innerHTML='<span class="ini">+</span>';
+  plus.onclick=startAddAccount;
+  host.appendChild(plus);
+}
+/* account dropdown (sign out) */
+function openAcctMenu(anchor){
+  closeAcctMenu();
+  const m=document.createElement('div'); m.className='acct-menu'; m.id='acctMenu';
+  m.innerHTML=`<div class="am-name">${escapeHtml(accountName())}</div><div class="am-email">${escapeHtml(me.email)}</div><button class="am-signout" type="button">Sign out</button>`;
+  document.body.appendChild(m);
+  try{ const r=anchor.getBoundingClientRect(); m.style.left=Math.round(r.left)+'px'; m.style.top=Math.round(r.bottom+6)+'px'; }catch(e){}
+  m.querySelector('.am-signout').onclick=()=>{ closeAcctMenu(); signOutCurrent(); };
+  setTimeout(()=>document.addEventListener('click',outsideAcctMenu),0);
+}
+function outsideAcctMenu(e){ const m=$('acctMenu'); if(m && !m.contains(e.target)) closeAcctMenu(); }
+function closeAcctMenu(){ const m=$('acctMenu'); if(m) m.remove(); document.removeEventListener('click',outsideAcctMenu); }
+
+let toastTimer=null;
+function toast(msg){ const el=$('toast'); if(!el) return; el.textContent=msg; el.classList.add('show'); if(toastTimer) clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),3200); }
+
+async function switchAccount(id){
+  if(!id || (me&&id===me.id)) return;
+  const acc=accounts.byId[id]; if(!acc) return;
+  toast('Switching to '+(acc.name||acc.email)+'…');
+  try{
+    const {data,error}=await db.auth.setSession({access_token:acc.access_token,refresh_token:acc.refresh_token});
+    if(error) throw error;
+    if(data&&data.session) handleSession(data.session);   // proceed even if the event is delayed
+  }catch(e){
+    toast('Please sign in again for '+(acc.name||acc.email));
+    delete accounts.byId[id]; saveAccounts(); renderAccountTabs(); startAddAccount();
+  }
+}
+function startAddAccount(){
+  addingAccount=true; closeAcctMenu();
+  setAuthMode(false);
+  $('authCancel').style.display='block';
+  $('authEmail').value=''; $('authPass').value=''; $('authMsg').innerHTML='';
+  show('appView',false); show('authView',true);
+  $('authEmail').focus&&$('authEmail').focus();
+}
+async function signOutCurrent(){
+  const cur=me&&me.id;
+  if(cur) delete accounts.byId[cur];
+  const remaining=Object.keys(accounts.byId);
+  if(remaining.length){
+    const next=accounts.byId[remaining[0]];
+    accounts.activeId=next.id; saveAccounts();
+    try{
+      const {data,error}=await db.auth.setSession({access_token:next.access_token,refresh_token:next.refresh_token});
+      if(error) throw error;
+      if(data&&data.session) handleSession(data.session);
+    }catch(e){ delete accounts.byId[next.id]; saveAccounts(); return signOutCurrent(); }
+  }else{
+    accounts.activeId=null; saveAccounts();
+    appShown=false; await db.auth.signOut();   // fires SIGNED_OUT -> show auth
+  }
+}
+
+/* ---------------- Boot ---------------- */
+function boot(){
+  if(!SUPABASE_URL || !SUPABASE_KEY || !window.supabase){ show('setupView',true); return; }
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  wireAuthUI(); wireAppUI();
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==='SIGNED_OUT'){ onSignedOut(); }
+    else if(session){ handleSession(session); }
+  });
+  db.auth.getSession().then(({data})=>{ data.session ? handleSession(data.session) : show('authView',true); });
+}
+async function handleSession(session){
+  if(!session||!session.user) return;
+  const uid=session.user.id;
+  captureAccount(session);
+  addingAccount=false; $('authCancel').style.display='none';
+  const changed=(!appShown || !me || me.id!==uid);
+  if(changed){
+    if(loadingUid===uid) return;        // already entering as this account
+    loadingUid=uid; appShown=true;
+    try{ await enterApp(); } finally{ loadingUid=null; }
+  } else { renderAccountTabs(); }
+}
+function onSignedOut(){
+  teardown(); me=null; appShown=false;
+  show('appView',false); show('setupView',false); show('authView',true);
+  renderAccountTabs();
+}
+
+/* ---------------- Auth ---------------- */
+let signupMode=false;
+function setAuthMode(signup){
+  signupMode=signup;
+  $('authTitle').textContent=signup?'Create your account':'Welcome back';
+  $('authSub').textContent=signup?'Pick an email and password to start.':'Sign in to your tasks.';
+  $('authSubmit').textContent=signup?'Create account':'Sign in';
+  $('nameField').style.display=signup?'block':'none';
+  $('authToggle').innerHTML=signup?'Have an account? <button type="button">Sign in</button>'
+                                  :'New here? <button type="button">Create an account</button>';
+  $('authMsg').innerHTML='';
+}
+function wireAuthUI(){
+  $('authToggle').addEventListener('click',e=>{ if(e.target.tagName==='BUTTON') setAuthMode(!signupMode); });
+  $('authSubmit').onclick=submitAuth;
+  $('authPass').onkeydown=e=>{ if(e.key==='Enter') submitAuth(); };
+  $('authCancel').onclick=()=>{ addingAccount=false; $('authCancel').style.display='none'; if(me){ show('authView',false); show('appView',true); } };
+  setAuthMode(false);
+}
+function authError(t){ $('authMsg').innerHTML=`<div class="msg err">${escapeHtml(t)}</div>`; }
+function authOk(t){ $('authMsg').innerHTML=`<div class="msg ok">${escapeHtml(t)}</div>`; }
+async function submitAuth(){
+  const email=$('authEmail').value.trim().toLowerCase();
+  const password=$('authPass').value;
+  if(!email||!password){ authError('Enter your email and password.'); return; }
+  $('authSubmit').disabled=true;
+  try{
+    if(signupMode){
+      const name=$('authName').value.trim();
+      const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});
+      if(error) throw error;
+      if(!data.session){ authOk('Account created. Check your email to confirm, then sign in.'); setAuthMode(false); }
+    }else{
+      const {error}=await db.auth.signInWithPassword({email,password});
+      if(error) throw error;
+    }
+  }catch(e){ authError(e.message||'Something went wrong.'); }
+  finally{ $('authSubmit').disabled=false; }
+}
+
+/* ---------------- Enter app ---------------- */
+async function enterApp(){
+  show('authView',false); show('setupView',false); show('appView',true);
+  const {data:{user}}=await db.auth.getUser();
+  if(!user) return;
+  me={ id:user.id, email:(user.email||'').toLowerCase(), display_name:'' };
+  renderAccountTabs();
+  await loadProfile();
+  renderAccountTabs();
+  await loadLists();
+  await selectList(pickInitialList(), {fromBoot:true});
+}
+async function loadProfile(){
+  const {data}=await db.from('profiles').select('display_name,email').eq('id',me.id).maybeSingle();
+  if(data){ me.display_name=data.display_name||''; }
+  else { await db.from('profiles').insert({id:me.id,email:me.email,display_name:''}); }
+  if(accounts.byId[me.id]){ accounts.byId[me.id].name=me.display_name||accounts.byId[me.id].name||''; saveAccounts(); }
+}
+async function loadLists(){
+  const {data:ls,error}=await db.from('lists').select('*');
+  if(error){ console.error(error); lists=[]; return; }
+  const {data:shares}=await db.from('list_shares').select('list_id,permission').eq('invitee_email',me.email);
+  const roleByList={}; (shares||[]).forEach(s=>roleByList[s.list_id]=s.permission);
+  lists=(ls||[]).map(l=>({...l, role: l.owner_id===me.id ? 'owner' : (roleByList[l.id]||'viewer')}));
+  // own lists first, then shared (alphabetical within groups)
+  lists.sort((a,b)=>{
+    const ao=a.role==='owner'?0:1, bo=b.role==='owner'?0:1;
+    return ao-bo || a.name.localeCompare(b.name);
+  });
+}
+function pickInitialList(){
+  const last=localStorage.getItem(LS_LAST);
+  if(last && lists.some(l=>l.id===last)) return last;
+  const own=lists.find(l=>l.role==='owner');
+  return (own||lists[0]||{}).id||null;
+}
+
+async function selectList(id, opts={}){
+  if(!id){ renderAccountTabs(); renderSwitcher(); setGreeting(); renderEmptyState(); return; }
+  currentId=id; localStorage.setItem(LS_LAST,id);
+  const l=current(); myRole=l?l.role:'viewer';
+  await loadTasks();
+  if(canEdit()) await runCarryover(opts.fromBoot===true);
+  subscribe(id);
+  renderAll();
+}
+async function loadTasks(){
+  const {data,error}=await db.from('tasks').select('*').eq('list_id',currentId).order('created_at',{ascending:true});
+  if(error){ console.error(error); tasks=[]; return; }
+  tasks=(data||[]).map(mapTask);
+}
+const mapTask=r=>({id:r.id,text:r.body,due:r.due,done:r.done,carried:r.carried,carryCount:r.carry_count||0,createdAt:r.created_at,completedAt:r.completed_at,createdBy:r.created_by});
+
+/* ---------------- Carry-over (writes to DB) ---------------- */
+async function runCarryover(announce){
+  const a=active();
+  const moving=tasks.filter(t=>!t.done && t.due<a);
+  if(!moving.length){ return; }
+  await Promise.all(moving.map(t=>
+    db.from('tasks').update({due:a,carried:true,carry_count:(t.carryCount||0)+1}).eq('id',t.id)
+  ));
+  // reflect locally
+  moving.forEach(t=>{ t.due=a; t.carried=true; t.carryCount=(t.carryCount||0)+1; });
+  if(announce && bannerShownFor!==a){ showCarryBanner(moving.length); bannerShownFor=a; }
+}
+
+/* ---------------- Realtime ---------------- */
+function subscribe(listId){
+  if(channel){ db.removeChannel(channel); channel=null; }
+  channel=db.channel('tasks:'+listId)
+    .on('postgres_changes',{event:'*',schema:'public',table:'tasks',filter:'list_id=eq.'+listId},
+        ()=>scheduleRefresh())
+    .subscribe();
+}
+let refreshT=null;
+function scheduleRefresh(){ clearTimeout(refreshT); refreshT=setTimeout(async()=>{ await loadTasks(); renderAll(); },250); }
+function teardown(){ if(channel){ db.removeChannel(channel); channel=null; } lists=[]; tasks=[]; currentId=null; }
+
+/* ---------------- Task actions ---------------- */
+async function addTask(text){
+  const v=text.trim(); if(!v||!canEdit()) return;
+  const a=active();
+  const {data,error}=await db.from('tasks').insert({list_id:currentId,body:v,due:a}).select().single();
+  if(error){ console.error(error); return; }
+  tasks.push(mapTask(data)); renderAll();
+}
+async function toggle(id){
+  if(!canEdit()) return;
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  const done=!t.done; const completed_at=done?new Date().toISOString():null;
+  t.done=done; t.completedAt=completed_at; renderAll();
+  const {error}=await db.from('tasks').update({done,completed_at}).eq('id',id);
+  if(error){ t.done=!done; renderAll(); }
+}
+async function editTask(id,text){
+  const v=text.trim(); if(!v||!canEdit()) return;
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  t.text=v; renderAll();
+  await db.from('tasks').update({body:v}).eq('id',id);
+}
+async function removeTask(id){
+  const t=tasks.find(x=>x.id===id); if(!t) return;
+  const mayDelete=canManage()||t.createdBy===me.id; if(!mayDelete) return;
+  tasks=tasks.filter(x=>x.id!==id); renderAll();
+  await db.from('tasks').delete().eq('id',id);
+}
+
+/* ---------------- Render ---------------- */
+function renderAll(){ renderAccountTabs(); renderSwitcher(); setGreeting(); setGauges(); renderAddState(); renderLists(); }
+
+function renderSwitcher(){
+  const s=$('switcher'); s.innerHTML='';
+  lists.forEach(l=>{
+    const b=document.createElement('button');
+    b.className='pill'+(l.id===currentId?' active':'');
+    const roleTag = l.role==='owner' ? '' : `<span class="role">${l.role==='editor'?'can add':'view'}</span>`;
+    b.innerHTML=`${escapeHtml(l.name)} ${roleTag}`;
+    b.onclick=()=>{ if(l.id!==currentId) selectList(l.id); };
+    s.appendChild(b);
+  });
+}
+function setGreeting(){
+  const h=new Date().getHours();
+  const part=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  const full=accountName(); const name=(full&&full.includes('@'))?'':full.trim();
+  const a=active(), d=parseKey(a);
+  const dateStr=`${DAY_NAMES[d.getDay()]}, ${d.toLocaleDateString(undefined,{month:'long',day:'numeric'})}`;
+  const planning=a!==todayKey()?' · planning ahead':'';
+  $('greeting').innerHTML=`${part}${name?', '+escapeHtml(name):''}<br><span class="date">${dateStr}${planning}</span>`;
+}
+function setGauges(){
+  const a=active(), dp=dayProgress(tasks,a), {startKey,endKey}=weekRange(a), wp=rangeProgress(tasks,startKey,endKey);
+  $('dayPct').innerHTML=`${dp.pct}<span class="sym">%</span>`;
+  $('weekPct').innerHTML=`${wp.pct}<span class="sym">%</span>`;
+  requestAnimationFrame(()=>{ $('dayFill').style.width=dp.pct+'%'; $('weekFill').style.width=wp.pct+'%'; });
+  $('dayMeta').textContent=dp.total?`${dp.done} of ${dp.total} done today`:'No tasks yet for this day';
+  $('weekMeta').textContent=wp.total?`${wp.done} of ${wp.total} done this week`:'No tasks scheduled this week';
+  const strip=$('strip'); strip.innerHTML='';
+  const wd=workDays();
+  for(let i=0;i<7;i++){
+    const k=addDaysKey(startKey,i); if(!wd.includes(getDOW(k))) continue;
+    const p=dayProgress(tasks,k);
+    const cell=document.createElement('div');
+    cell.className='day-cell'+(k===a?' is-active':'')+(p.total===0?' empty':'');
+    cell.title=`${DAY_NAMES[getDOW(k)]}: ${p.done}/${p.total}`;
+    cell.innerHTML=`<div class="bar"><span style="height:${p.pct}%"></span></div><div class="dl">${DAY_INITIAL[getDOW(k)]}</div>`;
+    strip.appendChild(cell);
+  }
+}
+function renderAddState(){
+  const editable=canEdit();
+  $('addWrap').style.display=editable?'flex':'none';
+  if(!editable && !document.querySelector('#banner .viewonly')) showViewOnly();
+}
+function showViewOnly(){
+  $('banner').innerHTML=`<div class="banner viewonly">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>You can view this list but not change it.</span></div>`;
+}
+function showCarryBanner(n){
+  $('banner').innerHTML=`<div class="banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg>
+    <span>${n} unfinished ${n===1?'task':'tasks'} carried over and moved to the top.</span>
+    <button class="x" aria-label="Dismiss">×</button></div>`;
+  $('banner').querySelector('.x').onclick=()=>{ $('banner').innerHTML=''; };
+}
+function renderEmptyState(){ $('lists').innerHTML='<div class="empty"><strong>No list selected</strong>Pick a list above.</div>'; }
+
+function renderLists(){
+  const a=active();
+  const todays=tasks.filter(t=>t.due===a);
+  const carried=todays.filter(t=>!t.done&&t.carried).sort((x,y)=>(y.carryCount-x.carryCount)||(x.createdAt<y.createdAt?-1:1));
+  const fresh=todays.filter(t=>!t.done&&!t.carried).sort((x,y)=>x.createdAt<y.createdAt?-1:1);
+  const done=todays.filter(t=>t.done).sort((x,y)=>(y.completedAt||'').localeCompare(x.completedAt||''));
+  const root=$('lists'); root.innerHTML='';
+  if(todays.length===0){
+    const e=document.createElement('div'); e.className='empty';
+    e.innerHTML=canEdit()?'<strong>Nothing scheduled yet</strong>Add your first task above to start the day.'
+                         :'<strong>Nothing here yet</strong>This list has no tasks for today.';
+    root.appendChild(e); return;
+  }
+  if(carried.length){ root.appendChild(sectionLabel('Carried over','<span class="tag">priority</span>',carried.length)); root.appendChild(taskList(carried)); }
+  if(fresh.length){ root.appendChild(sectionLabel(carried.length?'New today':'Today','',fresh.length)); root.appendChild(taskList(fresh)); }
+  if(done.length){ root.appendChild(sectionLabel('Done','',done.length)); root.appendChild(taskList(done)); }
+}
+function sectionLabel(text,tagHtml,count){
+  const el=document.createElement('div'); el.className='section-label'+(tagHtml?' priority':'');
+  el.innerHTML=`${text} ${tagHtml}<span class="count">${count}</span>`; return el;
+}
+function taskList(items){ const ul=document.createElement('ul'); items.forEach(t=>ul.appendChild(taskRow(t))); return ul; }
+function taskRow(t){
+  const li=document.createElement('li');
+  li.className='task'+(t.done?' done':'')+(t.carried&&!t.done?' carried':'');
+  const editable=canEdit();
+  const cb=document.createElement('button');
+  cb.className='check'; cb.setAttribute('role','checkbox'); cb.setAttribute('aria-checked',String(t.done));
+  if(!editable) cb.setAttribute('disabled','');
+  cb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  if(editable) cb.onclick=()=>toggle(t.id);
+  const tx=document.createElement('span'); tx.className='ttext'+(editable?' editable':''); tx.textContent=t.text;
+  if(editable){ tx.title='Click to edit'; tx.onclick=()=>beginEdit(li,tx,t); }
+  li.appendChild(cb); li.appendChild(tx);
+  if(t.carried&&!t.done&&t.carryCount>0){ const b=document.createElement('span'); b.className='badge'; b.textContent='carried '+t.carryCount+'×'; li.appendChild(b); }
+  if(editable && (canManage()||t.createdBy===me.id)){
+    const act=document.createElement('div'); act.className='row-actions';
+    const del=document.createElement('button'); del.className='del'; del.setAttribute('aria-label','Delete task');
+    del.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>';
+    del.onclick=()=>removeTask(t.id); act.appendChild(del); li.appendChild(act);
+  }
+  return li;
+}
+function beginEdit(li,tx,t){
+  if(li.querySelector('.edit-input')) return;
+  const inp=document.createElement('input'); inp.className='edit-input'; inp.value=t.text;
+  tx.replaceWith(inp); inp.focus(); inp.setSelectionRange(inp.value.length,inp.value.length);
+  const commit=()=>{ const v=inp.value.trim(); if(v&&v!==t.text){ editTask(t.id,v); } else renderAll(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter') commit(); else if(e.key==='Escape') renderAll(); };
+  inp.onblur=commit;
+}
+
+/* ---------------- Settings drawer ---------------- */
+function wireAppUI(){
+  $('addBtn').onclick=()=>{ addTask($('addInput').value); $('addInput').value=''; $('addInput').focus(); };
+  $('addInput').onkeydown=e=>{ if(e.key==='Enter'){ addTask($('addInput').value); $('addInput').value=''; } };
+  $('openSettings').onclick=openDrawer;
+  $('scrim').onclick=closeDrawer;
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
+
+  $('nameInput').oninput=async e=>{ me.display_name=e.target.value; setGreeting(); renderAccountTabs(); };
+  $('nameInput').onblur=async()=>{ if(accounts.byId[me.id]){accounts.byId[me.id].name=me.display_name||'';saveAccounts();} await db.from('profiles').update({display_name:me.display_name}).eq('id',me.id); };
+  $('listName').onblur=async()=>{
+    if(!canManage()) return;
+    const v=$('listName').value.trim()||'My tasks'; const l=current(); if(l){ l.name=v; }
+    await db.from('lists').update({name:v}).eq('id',currentId); renderSwitcher();
+  };
+  $('signOut').onclick=async()=>{ closeDrawer(); signOutCurrent(); };
+  $('clearDone').onclick=async()=>{
+    if(!canEdit()) return;
+    const ids=tasks.filter(t=>t.done).map(t=>t.id); if(!ids.length) return;
+    tasks=tasks.filter(t=>!t.done); renderAll();
+    await db.from('tasks').delete().in('id',ids);
+  };
+  $('exportBtn').onclick=()=>{
+    const l=current();
+    const payload={list:l?l.name:'',exported:todayKey(),tasks:tasks.map(t=>({text:t.text,due:t.due,done:t.done,carried:t.carried,carryCount:t.carryCount}))};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u; a.download=`daypart-${(l?l.name:'list').replace(/\W+/g,'-').toLowerCase()}-${todayKey()}.json`; a.click(); URL.revokeObjectURL(u);
+  };
+  $('shareAdd').onclick=addShare;
+}
+function openDrawer(){
+  const l=current();
+  $('drawerWho').textContent=me?me.email:'';
+  $('nameInput').value=me.display_name||'';
+  const owner=canManage();
+  $('ownerSettings').style.display=owner?'block':'none';
+  $('clearDone').style.display=canEdit()?'inline-flex':'none';
+  if(owner){ $('listName').value=l?l.name:''; buildDaysPicker(); loadShares(); }
+  $('scrim').classList.add('open'); $('drawer').classList.add('open'); $('drawer').setAttribute('aria-hidden','false');
+}
+function closeDrawer(){ $('scrim').classList.remove('open'); $('drawer').classList.remove('open'); $('drawer').setAttribute('aria-hidden','true'); }
+function buildDaysPicker(){
+  const wrap=$('daysPicker'); wrap.innerHTML=''; const wd=workDays(); const order=[1,2,3,4,5,6,0];
+  order.forEach(d=>{
+    const lab=document.createElement('label');
+    lab.innerHTML=`<input type="checkbox" ${wd.includes(d)?'checked':''} ${canManage()?'':'disabled'}><span>${DAY_INITIAL[d]}</span>`;
+    lab.querySelector('input').onchange=async e=>{
+      const set=new Set(workDays());
+      if(e.target.checked) set.add(d); else set.delete(d);
+      if(set.size===0){ e.target.checked=true; set.add(d); }
+      const arr=[...set].sort(); const l=current(); if(l) l.work_days=arr;
+      await db.from('lists').update({work_days:arr}).eq('id',currentId);
+      if(canEdit()) await runCarryover(false);
+      renderAll();
+    };
+    wrap.appendChild(lab);
+  });
+}
+async function loadShares(){
+  const box=$('shareList'); box.innerHTML='<p class="hint">Loading…</p>';
+  const {data,error}=await db.from('list_shares').select('id,invitee_email,permission').eq('list_id',currentId);
+  if(error){ box.innerHTML='<p class="hint">Could not load shares.</p>'; return; }
+  if(!data.length){ box.innerHTML='<p class="hint" style="margin:0">Not shared with anyone yet.</p>'; return; }
+  box.innerHTML='';
+  data.forEach(s=>{
+    const row=document.createElement('div'); row.className='share-row';
+    row.innerHTML=`<span class="em">${escapeHtml(s.invitee_email)}</span><span class="pm">${s.permission==='editor'?'can add':'view'}</span><button aria-label="Remove">Remove</button>`;
+    row.querySelector('button').onclick=async()=>{ await db.from('list_shares').delete().eq('id',s.id); loadShares(); };
+    box.appendChild(row);
+  });
+}
+function shareMsg(t,ok){ $('shareMsg').innerHTML=`<div class="msg ${ok?'ok':'err'}" style="margin-top:10px">${escapeHtml(t)}</div>`; }
+async function addShare(){
+  if(!canManage()) return;
+  const email=$('shareEmail').value.trim().toLowerCase();
+  const permission=$('sharePerm').value;
+  if(!email||!email.includes('@')){ shareMsg('Enter a valid email.',false); return; }
+  if(email===me.email){ shareMsg("That's your own list.",false); return; }
+  const {error}=await db.from('list_shares').upsert({list_id:currentId,invitee_email:email,permission},{onConflict:'list_id,invitee_email'});
+  if(error){ shareMsg(error.message,false); return; }
+  $('shareEmail').value=''; shareMsg('Shared. They\'ll see it after signing in with that email.',true); loadShares();
+}
+
+/* ---------------- Re-check the day if left open ---------------- */
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && currentId){ if(canEdit()) runCarryover(true).then(renderAll); else { loadTasks().then(renderAll); } } });
+setInterval(()=>{ if(currentId && active()!==bannerShownFor && canEdit()) runCarryover(true).then(renderAll); }, 60000);
+
+boot();
+</script>
+</body>
+</html>
